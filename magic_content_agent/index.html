@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>✨ Universal Magic Content Agent · 通用多模态商业创意智能体</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white px-6 py-3.5 shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">✨</span>
+        <div>
+          <h1 class="text-base font-black tracking-tight">Universal Magic Content Agent</h1>
+          <p class="text-[11px] text-slate-400">全行业通用 · 纯物理与合规限制驱动 · AI 自主视觉解构与图/影 Prompt 引擎</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <select id="proj-select" onchange="loadSavedProject()" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-slate-200 font-semibold">
+          <option value="">📂 历史项目 (0)</option>
+        </select>
+        <button onclick="resetWorkspace()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">➕ 新建项目</button>
+        <button onclick="document.getElementById('cfg-modal').classList.toggle('hidden')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-black">⚙️ 引擎与 API 配置 <span id="cfg-status-pill" class="ml-1 text-[10px] opacity-90"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Config Drawer -->
+  <div id="cfg-modal" class="hidden max-w-7xl mx-auto px-4 pt-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-lg p-5 space-y-4 text-xs">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black text-slate-900">🔑 多模态大脑与可选渲染引擎配置（保存在 magic_content_agent/config.json）</h2>
+        <button onclick="document.getElementById('cfg-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold">✕ 关闭</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="font-black text-slate-800">1. OpenAI-Compatible VLM（推荐主力大脑）</div>
+          <input id="cfg-vlm-base" placeholder="Base URL (如 https://integrate.api.nvidia.com/v1 或 https://api.openai.com/v1)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          <input id="cfg-vlm-model" placeholder="Model (如 gpt-4o / qwen-vl-max / nvidia/nemotron-...)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          <input id="cfg-vlm-key" type="password" placeholder="API Key (留空保持现有)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          <div id="cfg-vlm-st" class="text-[11px] text-emerald-700 font-semibold"></div>
+        </div>
+        <div class="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="font-black text-slate-800">2. Google Gemini（可选：大脑 + 直接生图）</div>
+          <input id="cfg-gem-key" type="password" placeholder="AIza... Gemini API Key (留空保持现有)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          <input id="cfg-gem-vis" value="gemini-2.5-flash" placeholder="Vision Model" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          <input id="cfg-gem-img" value="gemini-2.5-flash-image" placeholder="Image Render Model" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          <div id="cfg-gem-st" class="text-[11px] text-slate-500"></div>
+        </div>
+        <div class="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="font-black text-slate-800">3. BytePlus / 火山方舟（可选：直接出图 & 出片）</div>
+          <select id="cfg-seed-reg" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            <option value="byteplus">BytePlus 国际版 (ark.ap-southeast.byteplus.com)</option>
+            <option value="volces">火山方舟国内版 (ark.cn-beijing.volces.com)</option>
+          </select>
+          <input id="cfg-seed-key" type="password" placeholder="ARK / BytePlus API Key (可选)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          <div class="flex items-center justify-between pt-1">
+            <span id="cfg-seed-st" class="text-[11px] text-slate-500"></span>
+            <button onclick="saveAgentConfig()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black">💾 保存配置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Workspace -->
+  <main class="max-w-7xl mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
+    <!-- Left Column: Universal Input -->
+    <section class="lg:col-span-4 space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black text-slate-900">📦 1. 输入任意产品 / 服务 / 项目</h2>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold">支持 Ctrl+V 粘贴图片</span>
+        </div>
+
+        <!-- Image Upload / Drop / Paste -->
+        <label id="drop-zone" class="block border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-4 text-center cursor-pointer bg-slate-50 transition">
+          <input id="inp-file" type="file" accept="image/*" class="hidden" onchange="onFilePicked(event)" />
+          <div id="ref-empty" class="space-y-1 py-3">
+            <div class="text-3xl">📸</div>
+            <div class="font-bold text-slate-700">点击上传或粘贴产品参考图</div>
+            <div class="text-[11px] text-slate-400">支持 3C、美妆、服饰、家居、食品等任意品类；SaaS/课程/服务可不传图</div>
+          </div>
+          <img id="ref-preview" class="hidden mx-auto max-h-56 rounded-lg object-contain" />
+        </label>
+
+        <input id="inp-img-url" placeholder="或粘贴图片 URL (https://...)" onchange="onUrlInput()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="col-span-2">
+            <label class="font-bold text-slate-600 block mb-1">产品 / 项目名称（可留空由 AI 读图识别）</label>
+            <input id="inp-title" placeholder="例如: Keychron Q1 Pro / La Mer Serum / Notion AI OS..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">品牌名 (可选)</label>
+            <input id="inp-brand" placeholder="留空自动识别" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">核实售价 (可选防编造)</label>
+            <input id="inp-price" placeholder="如 $199 / ¥399 / S$49" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-emerald-700" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">目标市场 / 语境</label>
+            <input id="inp-market" list="market-list" placeholder="留空自动推断 (如 Global / US / SG)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+            <datalist id="market-list">
+              <option value="Global (International English)"></option>
+              <option value="United States (USD, American English)"></option>
+              <option value="Singapore (SGD, Singapore English)"></option>
+              <option value="United Kingdom (GBP, British English)"></option>
+              <option value="Malaysia"></option>
+              <option value="China / 华语市场"></option>
+              <option value="Japan"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">策划方案范围</label>
+            <select id="inp-mode" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold bg-amber-50 text-amber-950 border-amber-300">
+              <option value="ALL">🎯 全案 (2图 + 3视频)</option>
+              <option value="VIDEO">🎬 仅短视频方案 (4案)</option>
+              <option value="IMAGE">🖼️ 仅商拍/海报方案 (4案)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="font-bold text-slate-600 block mb-1">核心卖点 / 背景说明（可选，SaaS 或无图服务建议填写）</label>
+          <textarea id="inp-desc" rows="3" placeholder="输入真实功能、规格、受众痛点或促销信息（未填项 AI 绝不乱编）..." class="w-full border border-slate-300 rounded-xl p-2.5 bg-white"></textarea>
+        </div>
+
+        <button id="btn-analyze" onclick="runAnalyze()" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-sm transition">
+          🧠 Stage 1：AI 视觉解构 & 自主匹配创意方案
+        </button>
+      </div>
+
+      <!-- Built-in Hard Constraints Summary Card -->
+      <div class="bg-slate-900 text-slate-300 rounded-2xl p-4 space-y-2 text-[11px]">
+        <div class="font-black text-white flex items-center gap-1.5">🛡️ 底层已激活的通用硬性限制（零固定套路）</div>
+        <ul class="space-y-1 list-disc list-inside text-slate-400">
+          <li><b class="text-slate-200">本体锁死 & 杂景剥离</b>：100% 保留外观与原生印刷，自动剔除原图桌面/货架杂物</li>
+          <li><b class="text-slate-200">行业自适应合规</b>：自动识别所属行业并挂载防虚假疗效/收益/参数护栏</li>
+          <li><b class="text-slate-200">零编造价格与评价</b>：未填价格/评价时严禁编造数字与假星级</li>
+          <li><b class="text-slate-200">渲染物理补丁</b>：强制锁定目标画幅防串台、禁 2D 贴图变 3D、禁视频尾音爆音与乱码字幕</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Right Column: Stage 1 Diagnosis + Stage 2 Generator + Pack Prompts -->
+    <section class="lg:col-span-8 space-y-5">
+      <!-- Stage 1 Results Panel -->
+      <div id="panel-analysis" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-slate-900">🔍 Stage 1 · AI 品类解构与原创创意矩阵</h2>
+            <p id="ana-subtitle" class="text-[11px] text-slate-500">上传任意商品图或填写项目后点击左侧黄色按钮，AI 将从第一性原理推演专属方案</p>
+          </div>
+          <div id="ana-badges" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="ana-body" class="hidden space-y-3.5">
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3.5 space-y-1.5">
+            <div class="font-black text-amber-950">💡 产品视觉与受众转化诊断</div>
+            <p id="ana-diag" class="text-slate-700 leading-relaxed font-medium"></p>
+            <div id="ana-audit" class="text-[11px] text-slate-600 bg-white rounded-lg border border-amber-200/70 p-2.5 space-y-1"></div>
+            <div id="ana-compliance" class="text-[11px] text-rose-700 font-semibold"></div>
+          </div>
+
+          <div id="rec-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Stage 2 Production Prompt Compiler -->
+      <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-indigo-950">🎬 Stage 2 · 通用生产级图/影 Prompt 自由生成器</h2>
+            <p class="text-[11px] text-slate-500">点击上方任一原创卡片一键展开，或直接选择倾向与画幅让 AI 自由撰写可投产英文 Prompt</p>
+          </div>
+          <button id="btn-gen" onclick="runGeneratePrompt()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-sm">
+            ✨ 自由生成生产级 Prompt
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+          <div class="md:col-span-2">
+            <label class="font-bold text-slate-600 block mb-1">生成模式 / 可选创作倾向</label>
+            <select id="gen-tendency" onchange="onTendencyChange()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-bold"></select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">画幅比例（强制锁）</label>
+            <select id="gen-ratio" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-bold">
+              <option value="9:16">9:16 (竖屏 Reels/TikTok)</option>
+              <option value="1:1">1:1 (方屏 主图/Feed)</option>
+              <option value="4:5">4:5 (IG/Meta 纵向海报)</option>
+              <option value="16:9">16:9 (横屏 YouTube/官网)</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">视频时长</label>
+            <select id="gen-duration" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="15">15 秒</option>
+              <option value="10">10 秒</option>
+              <option value="5">5 秒</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">目标渲染引擎适配</label>
+            <select id="gen-engine-target" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="BytePlus Seedance / Kling / Veo">Seedance / Kling / Veo</option>
+              <option value="OpenAI Sora / Runway Gen-3">Sora / Runway</option>
+              <option value="Seedream / Gemini Image / Midjourney / Flux">Seedream / MJ / Flux (图)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">补充导演指令 / 主打 Hook（选填，点上方卡片自动带入）</label>
+            <input id="gen-custom" placeholder="例如：突出金属旋钮阻尼感、雨夜赛博桌面氛围..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">真实用户评价（选填，仅在需要口碑海报时填入防造假）</label>
+            <input id="gen-testimonial" placeholder="留空则严禁生成任何假评价与星级" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-black text-slate-800">📜 生产级 Prompt 输出（可直接微调复制，或调用已配置的生图/生片 API）</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="gen-meta" class="text-[11px] text-slate-400"></span>
+              <button onclick="copyPromptText('out-prompt')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">📋 复制 Prompt</button>
+              <button id="btn-render-img" onclick="runDirectImageRender()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold">🖼️ 直接渲染图片</button>
+              <button id="btn-render-vid" onclick="runDirectVideoRender()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">🎥 Seedance 渲染视频</button>
+            </div>
+          </div>
+          <textarea id="out-prompt" rows="10" class="w-full border border-slate-300 rounded-xl p-3 font-mono text-[11px] bg-slate-50 leading-relaxed" placeholder="生成的生产级英文 Prompt（含分镜/构图、材质光影、音效/排版与针对性 Negative prompt）将显示在此..."></textarea>
+          <div id="dialogue-box" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-slate-600"></div>
+          <div id="render-result-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/40 p-3"></div>
+        </div>
+      </div>
+
+      <!-- Bonus: 4 Bespoke Commercial Pack Prompts -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">🖼️ 附：AI 为当前项目动态定制的 4 张标准商业套图 Prompts</h3>
+            <p class="text-[11px] text-slate-500">运行 Stage 1 后自动根据该产品的真实材质与卖点重新撰写（彻底告别固定默认句子）</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1.5">
+            <div class="flex justify-between items-center font-black"><span>1️⃣ 纯净影棚首图 (Hero Studio)</span><button onclick="copyPromptText('pk-hero')" class="text-indigo-600 hover:underline">复制</button></div>
+            <textarea id="pk-hero" rows="3" class="w-full border border-slate-300 rounded-lg p-2 bg-white font-mono text-[11px]"></textarea>
+          </div>
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1.5">
+            <div class="flex justify-between items-center font-black"><span>2️⃣ 真实使用场景 (Context Lifestyle)</span><button onclick="copyPromptText('pk-life')" class="text-indigo-600 hover:underline">复制</button></div>
+            <textarea id="pk-life" rows="3" class="w-full border border-slate-300 rounded-lg p-2 bg-white font-mono text-[11px]"></textarea>
+          </div>
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1.5">
+            <div class="flex justify-between items-center font-black"><span>3️⃣ 材质工艺微距 (Detail & Craft)</span><button onclick="copyPromptText('pk-detail')" class="text-indigo-600 hover:underline">复制</button></div>
+            <textarea id="pk-detail" rows="3" class="w-full border border-slate-300 rounded-lg p-2 bg-white font-mono text-[11px]"></textarea>
+          </div>
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1.5">
+            <div class="flex justify-between items-center font-black"><span>4️⃣ 核实卖点海报 (Value Poster)</span><button onclick="copyPromptText('pk-poster')" class="text-indigo-600 hover:underline">复制</button></div>
+            <textarea id="pk-poster" rows="3" class="w-full border border-slate-300 rounded-lg p-2 bg-white font-mono text-[11px]"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold hidden z-50"></div>
+
+  <script>
+    let _slug = '';
+    let _imgBase64 = '';
+    let _recs = [];
+    let _projects = [];
+    let _tendencies = [];
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+      return await res.json();
+    }
+
+    // Support Ctrl+V image paste anywhere
+    window.addEventListener('paste', e => {
+      const items = (e.clipboardData || {}).items || [];
+      for (const it of items) {
+        if (it.type && it.type.startsWith('image/')) {
+          const file = it.getAsFile();
+          if (file) readImageFile(file);
+          break;
+        }
+      }
+    });
+
+    function onFilePicked(e) {
+      const f = e.target.files && e.target.files[0];
+      if (f) readImageFile(f);
+    }
+
+    function readImageFile(file) {
+      const r = new FileReader();
+      r.onload = () => {
+        _imgBase64 = r.result;
+        document.getElementById('inp-img-url').value = '';
+        const img = document.getElementById('ref-preview');
+        img.src = _imgBase64;
+        img.classList.remove('hidden');
+        document.getElementById('ref-empty').classList.add('hidden');
+        toast('📸 已载入参考图，点击黄色按钮即可开始 AI 解构与策划');
+      };
+      r.readAsDataURL(file);
+    }
+
+    function onUrlInput() {
+      const u = document.getElementById('inp-img-url').value.trim();
+      if (!u) return;
+      _imgBase64 = '';
+      const img = document.getElementById('ref-preview');
+      img.src = u;
+      img.classList.remove('hidden');
+      document.getElementById('ref-empty').classList.add('hidden');
+    }
+
+    function resetWorkspace() {
+      _slug = '';
+      _imgBase64 = '';
+      _recs = [];
+      document.getElementById('proj-select').value = '';
+      document.getElementById('inp-title').value = '';
+      document.getElementById('inp-brand').value = '';
+      document.getElementById('inp-price').value = '';
+      document.getElementById('inp-market').value = '';
+      document.getElementById('inp-desc').value = '';
+      document.getElementById('inp-img-url').value = '';
+      document.getElementById('ref-preview').classList.add('hidden');
+      document.getElementById('ref-empty').classList.remove('hidden');
+      document.getElementById('ana-body').classList.add('hidden');
+      document.getElementById('ana-badges').innerHTML = '';
+      document.getElementById('out-prompt').value = '';
+      document.getElementById('render-result-box').classList.add('hidden');
+      ['pk-hero', 'pk-life', 'pk-detail', 'pk-poster'].forEach(id => document.getElementById(id).value = '');
+      toast('✨ 已重置为全新空白工作区');
+    }
+
+    async function initApp() {
+      const cfg = await api('/api/config');
+      if (cfg.ok) {
+        const ready = cfg.has_gemini || cfg.has_vlm;
+        document.getElementById('cfg-status-pill').textContent = ready ? '● 已就绪' : '○ 待配置';
+        document.getElementById('cfg-vlm-base').value = cfg.vlm_base_url || '';
+        document.getElementById('cfg-vlm-model').value = cfg.vlm_model || '';
+        document.getElementById('cfg-vlm-st').textContent = cfg.has_vlm ? `✅ 已连通 (${cfg.vlm_masked})` : '未配置';
+        document.getElementById('cfg-gem-vis').value = cfg.gemini_vision_model || 'gemini-2.5-flash';
+        document.getElementById('cfg-gem-img').value = cfg.gemini_image_model || 'gemini-2.5-flash-image';
+        document.getElementById('cfg-gem-st').textContent = cfg.has_gemini ? `✅ 已配置 (${cfg.gemini_masked})` : '未配置';
+        document.getElementById('cfg-seed-reg').value = cfg.seedance_region || 'byteplus';
+        document.getElementById('cfg-seed-st').textContent = cfg.has_seedance ? `✅ 已配置 (${cfg.seedance_masked})` : '未配置';
+
+        _tendencies = cfg.tendencies || [];
+        const sel = document.getElementById('gen-tendency');
+        sel.innerHTML = _tendencies.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
+      }
+      await refreshProjects();
+    }
+
+    async function saveAgentConfig() {
+      const res = await api('/api/config', {
+        method: 'POST',
+        body: JSON.stringify({
+          vlm_base_url: document.getElementById('cfg-vlm-base').value.trim(),
+          vlm_model: document.getElementById('cfg-vlm-model').value.trim(),
+          vlm_api_key: document.getElementById('cfg-vlm-key').value.trim(),
+          gemini_api_key: document.getElementById('cfg-gem-key').value.trim(),
+          gemini_vision_model: document.getElementById('cfg-gem-vis').value.trim(),
+          gemini_image_model: document.getElementById('cfg-gem-img').value.trim(),
+          seedance_region: document.getElementById('cfg-seed-reg').value,
+          seedance_api_key: document.getElementById('cfg-seed-key').value.trim(),
+        })
+      });
+      if (res.ok) {
+        document.getElementById('cfg-vlm-key').value = '';
+        document.getElementById('cfg-gem-key').value = '';
+        document.getElementById('cfg-seed-key').value = '';
+        toast('✅ 配置已保存');
+        await initApp();
+      }
+    }
+
+    function onTendencyChange() {
+      const tid = document.getElementById('gen-tendency').value;
+      const t = _tendencies.find(x => x.id === tid);
+      if (t && t.assetType === 'IMAGE') {
+        document.getElementById('gen-ratio').value = '1:1';
+        document.getElementById('gen-engine-target').value = 'Seedream / Gemini Image / Midjourney / Flux';
+      } else if (t && t.assetType === 'VIDEO') {
+        document.getElementById('gen-ratio').value = '9:16';
+        document.getElementById('gen-engine-target').value = 'BytePlus Seedance / Kling / Veo';
+      }
+    }
+
+    async function refreshProjects() {
+      const d = await api('/api/projects');
+      if (!d.ok) return;
+      _projects = d.items || [];
+      const sel = document.getElementById('proj-select');
+      sel.innerHTML = `<option value="">📂 历史项目 (${_projects.length})</option>` +
+        _projects.map(p => `<option value="${esc(p.slug)}">${esc(p.title)}${p.industry ? ' · ' + esc(p.industry) : ''}</option>`).join('');
+      if (_slug) sel.value = _slug;
+    }
+
+    function loadSavedProject() {
+      const s = document.getElementById('proj-select').value;
+      if (!s) return;
+      const p = _projects.find(x => x.slug === s);
+      if (!p) return;
+      _slug = p.slug;
+      _imgBase64 = '';
+      if (p.reference_url) {
+        const img = document.getElementById('ref-preview');
+        img.src = p.reference_url;
+        img.classList.remove('hidden');
+        document.getElementById('ref-empty').classList.add('hidden');
+      }
+      if (p.analysis && p.analysis.detected_title) {
+        renderAnalysisResult(p.analysis, 'saved');
+      }
+      if (p.latest_prompt) {
+        document.getElementById('out-prompt').value = p.latest_prompt;
+      }
+    }
+
+    function renderAnalysisResult(res, engineLabel) {
+      if (res.detected_title) document.getElementById('inp-title').value = res.detected_title;
+      if (res.detected_brand && !document.getElementById('inp-brand').value.trim()) {
+        document.getElementById('inp-brand').value = res.detected_brand;
+      }
+      if (res.inferred_market && !document.getElementById('inp-market').value.trim()) {
+        document.getElementById('inp-market').value = res.inferred_market;
+      }
+
+      document.getElementById('ana-badges').innerHTML = [
+        res.entity_type ? `<span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white font-bold text-[10px]">${esc(res.entity_type)}</span>` : '',
+        res.industry_category ? `<span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold text-[10px]">🏷️ ${esc(res.industry_category)}</span>` : '',
+        res.inferred_market ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">🌍 ${esc(res.inferred_market)}</span>` : '',
+        engineLabel ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px]">${esc(engineLabel)}</span>` : ''
+      ].join('');
+
+      document.getElementById('ana-body').classList.remove('hidden');
+      document.getElementById('ana-diag').textContent = res.diagnosis || '';
+      const va = res.visual_audit || {};
+      const claims = (va.verified_claims || []).join(' · ');
+      document.getElementById('ana-audit').innerHTML =
+        `<div><b>👁️ 形态与材质特征：</b>${esc(va.form_and_materials || '-')}</div>` +
+        (claims ? `<div><b>✅ 已核实规格/卖点：</b><span class="text-emerald-700 font-semibold">${esc(claims)}</span></div>` : '') +
+        (va.clutter_to_strip && va.clutter_to_strip !== 'None' ? `<div><b>🧹 自动剥离原图干扰：</b><span class="text-rose-600">${esc(va.clutter_to_strip)}</span></div>` : '');
+
+      document.getElementById('ana-compliance').textContent = res.compliance_notes ? ('🛡️ 行业合规护栏：' + res.compliance_notes) : '';
+
+      _recs = res.recommendations || [];
+      document.getElementById('rec-grid').innerHTML = _recs.map((r, i) => {
+        const isVid = r.asset_type === 'VIDEO';
+        const pillCls = isVid ? 'bg-indigo-100 text-indigo-800' : 'bg-rose-100 text-rose-800';
+        const btnCls = isVid ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-rose-600 hover:bg-rose-700';
+        return `<div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col justify-between space-y-2.5 hover:border-indigo-400 hover:bg-white transition shadow-sm">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded-md font-black text-[10px] ${pillCls}">${isVid ? '🎬 视频案' : '🖼️ 平面案'} · ${esc(r.recommended_ratio)}</span>
+              <span class="font-black text-amber-600 text-[11px]">契合 ${r.match_score}%</span>
+            </div>
+            <div class="font-black text-slate-900 text-xs">${esc(r.title)} <span class="font-normal text-slate-500">(${esc(r.label)})</span></div>
+            <div class="text-[11px] font-bold text-indigo-700">📍 ${esc(r.channel)}</div>
+            <p class="text-[11px] text-slate-600 leading-snug">${esc(r.reason)}</p>
+            ${r.suggested_hook ? `<div class="text-[10px] bg-white border border-slate-200 rounded p-1.5 text-slate-600 italic">💡 "${esc(r.suggested_hook)}"</div>` : ''}
+          </div>
+          <button onclick="adoptConcept(${i})" class="w-full py-1.5 rounded-lg ${btnCls} text-white font-black text-[11px]">⚡ 生成此方案生产级 Prompt</button>
+        </div>`;
+      }).join('');
+
+      const pk = res.pack_prompts || {};
+      document.getElementById('pk-hero').value = pk.hero_studio || '';
+      document.getElementById('pk-life').value = pk.context_lifestyle || '';
+      document.getElementById('pk-detail').value = pk.detail_craft || '';
+      document.getElementById('pk-poster').value = pk.value_poster || '';
+    }
+
+    async function runAnalyze() {
+      const btn = document.getElementById('btn-analyze');
+      btn.disabled = true;
+      btn.textContent = '⏳ AI 正在解构材质、行业与受众并策划方案...';
+      try {
+        const res = await api('/api/analyze', {
+          method: 'POST',
+          body: JSON.stringify({
+            slug: _slug,
+            image_base64: _imgBase64,
+            image_url: document.getElementById('inp-img-url').value.trim(),
+            title: document.getElementById('inp-title').value.trim(),
+            brand: document.getElementById('inp-brand').value.trim(),
+            price: document.getElementById('inp-price').value.trim(),
+            market: document.getElementById('inp-market').value.trim(),
+            description: document.getElementById('inp-desc').value.trim(),
+            target_mode: document.getElementById('inp-mode').value,
+          })
+        });
+        if (!res.ok) { toast('❌ ' + (res.error || '分析失败')); return; }
+        _slug = res.slug;
+        renderAnalysisResult(res, res.engine);
+        toast(`✅ 已识别为「${res.industry_category || res.entity_type}」，原创 ${(res.recommendations || []).length} 套方案！`);
+        await refreshProjects();
+      } catch (e) {
+        toast('❌ 异常: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🧠 Stage 1：AI 视觉解构 & 自主匹配创意方案';
+      }
+    }
+
+    async function adoptConcept(idx) {
+      const c = _recs[idx];
+      if (!c) return;
+      document.getElementById('gen-tendency').value = c.asset_type === 'IMAGE' ? 'auto_image' : 'auto_video';
+      onTendencyChange();
+      if (c.recommended_ratio) document.getElementById('gen-ratio').value = c.recommended_ratio;
+      if (c.suggested_hook) document.getElementById('gen-custom').value = c.suggested_hook;
+      await runGeneratePrompt(c);
+    }
+
+    async function runGeneratePrompt(concept = null) {
+      const btn = document.getElementById('btn-gen');
+      btn.disabled = true;
+      btn.textContent = '⏳ AI 导演正在自由撰写生产级 Prompt...';
+      try {
+        const res = await api('/api/generate-prompt', {
+          method: 'POST',
+          body: JSON.stringify({
+            slug: _slug,
+            image_base64: _imgBase64,
+            image_url: document.getElementById('inp-img-url').value.trim(),
+            title: document.getElementById('inp-title').value.trim(),
+            brand: document.getElementById('inp-brand').value.trim(),
+            price: document.getElementById('inp-price').value.trim(),
+            market: document.getElementById('inp-market').value.trim(),
+            description: document.getElementById('inp-desc').value.trim(),
+            tendency_id: document.getElementById('gen-tendency').value,
+            asset_type: concept ? concept.asset_type : '',
+            concept_title: concept ? concept.title : '',
+            creative_brief: concept ? concept.creative_brief : '',
+            aspect_ratio: document.getElementById('gen-ratio').value,
+            duration: Number(document.getElementById('gen-duration').value || 15),
+            target_engine: document.getElementById('gen-engine-target').value,
+            custom_note: document.getElementById('gen-custom').value.trim(),
+            testimonial: document.getElementById('gen-testimonial').value.trim(),
+          })
+        });
+        if (!res.ok) { toast('❌ ' + (res.error || '生成失败')); return; }
+        _slug = res.slug;
+        document.getElementById('out-prompt').value = res.prompt || '';
+        const segs = res.dialogue_segments || [];
+        document.getElementById('gen-meta').textContent = `${res.asset_type} · ${res.aspect_ratio} · ${res.engine}`;
+        const dBox = document.getElementById('dialogue-box');
+        if (segs.length) {
+          dBox.classList.remove('hidden');
+          dBox.innerHTML = '<b>🎙️ 自动提取字幕时间轴：</b> ' + segs.map(s => `<span class="inline-block bg-white border border-slate-200 rounded px-2 py-0.5 mr-1.5 mb-1">[${s.start}-${s.end}s] ${esc(s.text)}</span>`).join('');
+        } else {
+          dBox.classList.add('hidden');
+        }
+        toast(`✅ 「${res.concept_title}」生产级 Prompt 生成完毕！`);
+        await refreshProjects();
+      } catch (e) {
+        toast('❌ 生成异常: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ 自由生成生产级 Prompt';
+      }
+    }
+
+    function copyPromptText(id) {
+      const val = document.getElementById(id).value;
+      if (!val) return toast('⚠️ 内容为空');
+      navigator.clipboard.writeText(val).then(() => toast('📋 已复制到剪贴板！'));
+    }
+
+    async function runDirectImageRender() {
+      const prompt = document.getElementById('out-prompt').value.trim();
+      if (!prompt) return toast('⚠️ 请先生成或输入图片 Prompt');
+      const btn = document.getElementById('btn-render-img');
+      const box = document.getElementById('render-result-box');
+      btn.disabled = true;
+      btn.textContent = '⏳ 渲染中...';
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="text-indigo-700 font-bold animate-pulse">🎨 正在调用图像模型渲染...</div>';
+      try {
+        const res = await api('/api/render-image', {
+          method: 'POST',
+          body: JSON.stringify({
+            slug: _slug,
+            image_base64: _imgBase64,
+            prompt,
+            aspect_ratio: document.getElementById('gen-ratio').value,
+          })
+        });
+        if (!res.ok) {
+          box.innerHTML = `<div class="text-rose-600 font-semibold">ℹ️ ${esc(res.error)}</div>`;
+          return;
+        }
+        box.innerHTML = `<div class="space-y-2"><img src="${res.url}" class="max-h-80 rounded-xl mx-auto shadow" /><div class="text-center"><a href="${res.url}" download="${res.filename}" class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold inline-block">⬇️ 下载高清图 (${esc(res.engine)})</a></div></div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🖼️ 直接渲染图片';
+      }
+    }
+
+    async function runDirectVideoRender() {
+      const prompt = document.getElementById('out-prompt').value.trim();
+      if (!prompt) return toast('⚠️ 请先生成视频 Prompt');
+      const btn = document.getElementById('btn-render-vid');
+      const box = document.getElementById('render-result-box');
+      btn.disabled = true;
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="text-emerald-700 font-bold animate-pulse">🎬 正在提交视频渲染任务...</div>';
+      const start = await api('/api/render-video', {
+        method: 'POST',
+        body: JSON.stringify({
+          slug: _slug,
+          image_base64: _imgBase64,
+          prompt,
+          aspect_ratio: document.getElementById('gen-ratio').value,
+          duration: Number(document.getElementById('gen-duration').value || 15),
+        })
+      });
+      if (!start.ok || !start.job_id) {
+        box.innerHTML = `<div class="text-rose-600 font-semibold">ℹ️ ${esc(start.error || '提交失败')}</div>`;
+        btn.disabled = false;
+        return;
+      }
+      const poll = async () => {
+        const st = await api('/api/job?id=' + encodeURIComponent(start.job_id));
+        if (st.status === 'running') {
+          box.innerHTML = `<div class="text-emerald-700 font-bold animate-pulse">⏳ ${esc(st.step)}</div>`;
+          setTimeout(poll, 3500);
+        } else if (st.status === 'done') {
+          box.innerHTML = `<div class="space-y-2"><video controls playsinline src="${st.url}" class="max-h-80 rounded-xl mx-auto bg-black"></video><div class="text-center"><a href="${st.url}" download="${st.filename}" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold inline-block">⬇️ 下载 MP4</a></div></div>`;
+          btn.disabled = false;
+        } else {
+          box.innerHTML = `<div class="text-rose-600 font-semibold">ℹ️ ${esc(st.error || '渲染结束')}</div>`;
+          btn.disabled = false;
+        }
+      };
+      setTimeout(poll, 2500);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
